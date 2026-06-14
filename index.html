@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentHome - Сервис аренды жилья</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Шапка с навигацией -->
+    <header>
+        <nav class="navbar">
+            <div class="nav-brand">
+                <h1><i class="fas fa-home"></i> RentHome</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" class="nav-link active" onclick="showSection('main')">Главная</a></li>
+                <li><a href="#" class="nav-link" onclick="showSection('catalog')">Каталог</a></li>
+                <li><a href="#" class="nav-link" onclick="showSection('cart')">Корзина <span id="cart-count">0</span></a></li>
+                <li><a href="#" class="nav-link" onclick="showSection('favorites')">Избранное <span id="favorites-count">0</span></a></li>
+                <li><a href="#" class="nav-link" onclick="showSection('admin')" id="admin-link" style="display:none">Админка</a></li>
+                <li id="auth-section">
+                    <button class="btn-login" onclick="toggleAuth()">Войти</button>
+                </li>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Форма авторизации -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="toggleAuth()">&times;</span>
+            <h2>Авторизация</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn-primary">Войти</button>
+            </form>
+            <p>Нет аккаунта? <a href="#" onclick="switchToRegister()">Зарегистрироваться</a></p>
+        </div>
+    </div>
+
+    <!-- Форма регистрации -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="toggleAuth()">&times;</span>
+            <h2>Регистрация</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="reg-name">Имя</label>
+                    <input type="text" id="reg-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email</label>
+                    <input type="email" id="reg-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Пароль</label>
+                    <input type="password" id="reg-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm">Подтвердите пароль</label>
+                    <input type="password" id="reg-confirm" required>
+                </div>
+                <button type="submit" class="btn-primary">Зарегистрироваться</button>
+            </form>
+            <p>Уже есть аккаунт? <a href="#" onclick="switchToLogin()">Войти</a></p>
+        </div>
+    </div>
+
+    <!-- Главная страница -->
+    <main id="main-section" class="section active">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Найдите идеальное жилье для аренды</h1>
+                <p>Тысячи вариантов квартир, домов и гостиниц по всей стране</p>
+                <button class="btn-hero" onclick="showSection('catalog')">Начать поиск</button>
+            </div>
+        </section>
+
+        <section class="filters">
+            <h2>Поиск жилья</h2>
+            <div class="filter-group">
+                <select id="property-type">
+                    <option value="">Все типы</option>
+                    <option value="apartment">Квартира</option>
+                    <option value="studio">Студия</option>
+                    <option value="house">Дом</option>
+                    <option value="hotel">Гостиница</option>
+                </select>
+                <input type="text" id="city" placeholder="Город">
+                <input type="text" id="region" placeholder="Регион">
+                <input type="number" id="minPrice" placeholder="Мин. цена">
+                <input type="number" id="maxPrice" placeholder="Макс. цена">
+                <select id="rooms">
+                    <option value="">Комнаты</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4+</option>
+                </select>
+                <button onclick="searchRentals()">Найти</button>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="map-container">
+                <h3>Карта размещения</h3>
+                <div id="map"></div>
+            </div>
+            
+            <div class="results">
+                <h3>Результаты поиска</h3>
+                <div id="rentals-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Каталог -->
+    <section id="catalog-section" class="section">
+        <div class="container">
+            <h2>Каталог недвижимости</h2>
+            <div class="catalog-filters">
+                <div class="filter-group">
+                    <select id="catalog-type">
+                        <option value="">Все типы</option>
+                        <option value="apartment">Квартира</option>
+                        <option value="studio">Студия</option>
+                        <option value="house">Дом</option>
+                        <option value="hotel">Гостиница</option>
+                    </select>
+                    <input type="text" id="catalog-city" placeholder="Город">
+                    <input type="text" id="catalog-region" placeholder="Регион">
+                    <input type="number" id="catalog-min-price" placeholder="Мин. цена">
+                    <input type="number" id="catalog-max-price" placeholder="Макс. цена">
+                    <select id="catalog-rooms">
+                        <option value="">Комнаты</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4+</option>
+                    </select>
+                    <div class="furniture-filters" id="catalog-furniture-filters">
+                    </div>
+                    <button onclick="searchCatalog()">Применить фильтры</button>
+                </div>
+            </div>
+            <div id="catalog-results" class="catalog-grid"></div>
+        </div>
+    </section>
+
+    <!-- Корзина -->
+    <section id="cart-section" class="section">
+        <div class="container">
+            <h2>Корзина</h2>
+            <div id="cart-items"></div>
+            <div class="cart-total">
+                <h3>Итого: <span id="total-price">0</span> руб.</h3>
+                <button class="btn-primary" onclick="checkout()">Оформить заказ</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Избранное -->
+    <section id="favorites-section" class="section">
+        <div class="container">
+            <h2>Избранное</h2>
+            <div id="favorites-list" class="catalog-grid"></div>
+        </div>
+    </section>
+
+    <!-- Админка -->
+    <section id="admin-section" class="section">
+        <div class="container">
+            <h2>Панель администратора</h2>
+            
+            <div class="tabs">
+                <button class="tab-button active" onclick="openAdminTab('rentals-tab')">Объявления</button>
+                <button class="tab-button" onclick="openAdminTab('applicants-tab')">Соискатели</button>
+                <button class="tab-button" onclick="openAdminTab('users-tab')">Пользователи</button>
+                <button class="tab-button" onclick="openAdminTab('stats-tab')">Статистика</button>
+                <button class="tab-button" onclick="openAdminTab('add-rental-tab')">Добавить объявление</button>
+                 <button class="tab-button" onclick="openAdminTab('add-applicant-tab')">Добавить соискателя</button>
+            </div>
+
+            <div id="rentals-tab" class="tab-content active">
+                <div class="admin-panel">
+                    <h3>Управление объявлениями</h3>
+                    <div id="admin-rentals-list"></div>
+                </div>
+            </div>
+
+            <div id="applicants-tab" class="tab-content">
+                <div class="admin-panel">
+                    <h3>Анкеты соискателей</h3>
+                    <div class="applicant-filters">
+                        <input type="text" id="admin-applicant-district" placeholder="Район">
+                        <input type="number" id="admin-applicant-max-budget" placeholder="Макс. бюджет">
+                        <input type="number" id="admin-applicant-min-rooms" placeholder="Мин. комнаты">
+                        <button onclick="searchAdminApplicants()">Найти</button>
+                    </div>
+                    <div id="admin-applicants-container"></div>
+                </div>
+            </div>
+
+            <div id="users-tab" class="tab-content">
+                <div class="admin-panel">
+                    <h3>Управление пользователями</h3>
+                    <div id="users-list"></div>
+                </div>
+            </div>
+
+            <div id="stats-tab" class="tab-content">
+                <div class="admin-panel">
+                    <h3>Статистика платформы</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Всего объявлений</h4>
+                            <p id="total-rentals">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Активных пользователей</h4>
+                            <p id="total-users">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Всего соискателей</h4>
+                            <p id="total-applicants">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="add-rental-tab" class="tab-content">
+                <div class="admin-panel">
+                    <h3>Добавить объявление</h3>
+                    <form id="add-rental-form" class="rental-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="title">Название *</label>
+                                <input type="text" id="title" name="title" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="property-type-form">Тип недвижимости *</label>
+                                <select id="property-type-form" name="property_type" required>
+                                    <option value="apartment">Квартира</option>
+                                    <option value="studio">Студия</option>
+                                    <option value="house">Дом</option>
+                                    <option value="hotel">Гостиница</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="description">Описание</label>
+                            <textarea id="description" name="description" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="price">Цена (руб/мес) *</label>
+                                <input type="number" id="price" name="price" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="area">Площадь (м²)</label>
+                                <input type="number" step="0.1" id="area" name="area">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="city-form">Город *</label>
+                                <input type="text" id="city-form" name="city" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="region-form">Регион *</label>
+                                <input type="text" id="region-form" name="region" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="district">Район</label>
+                                <input type="text" id="district" name="district">
+                            </div>
+                            <div class="form-group">
+                                <label for="rooms">Комнаты</label>
+                                <input type="number" id="rooms" name="rooms">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Мебель и оборудование</label>
+                            <div class="checkbox-group">
+                                <div class="checkbox-row">
+                                    <label><input type="checkbox" name="furniture" value="bed"> Кровать</label>
+                                    <label><input type="checkbox" name="furniture" value="sofa"> Диван</label>
+                                    <label><input type="checkbox" name="furniture" value="table"> Стол</label>
+                                    <label><input type="checkbox" name="furniture" value="chair"> Стулья</label>
+                                </div>
+                                <div class="checkbox-row">
+                                    <label><input type="checkbox" name="furniture" value="wardrobe"> Шкаф</label>
+                                    <label><input type="checkbox" name="furniture" value="tv"> Телевизор</label>
+                                    <label><input type="checkbox" name="furniture" value="fridge"> Холодильник</label>
+                                    <label><input type="checkbox" name="furniture" value="washer"> Стиральная машина</label>
+                                </div>
+                                <div class="checkbox-row">
+                                    <label><input type="checkbox" name="furniture" value="oven"> Духовка</label>
+                                    <label><input type="checkbox" name="furniture" value="microwave"> Микроволновка</label>
+                                    <label><input type="checkbox" name="furniture" value="ac"> Кондиционер</label>
+                                    <label><input type="checkbox" name="furniture" value="heating"> Отопление</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="latitude">Широта</label>
+                                <input type="number" step="0.000001" id="latitude" name="latitude">
+                            </div>
+                            <div class="form-group">
+                                <label for="longitude">Долгота</label>
+                                <input type="number" step="0.000001" id="longitude" name="longitude">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="image-urls">URL изображений (через запятую)</label>
+                            <input type="text" id="image-urls" name="image_urls" placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg">
+                            <small>Можно указать несколько URL через запятую</small>
+                        </div>
+
+                        <button type="submit" class="btn-primary">Добавить объявление</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Форма добавления соискателя -->
+    <div id="add-applicant-tab" class="tab-content">
+        <div class="admin-panel">
+            <h3>Добавить анкету соискателя</h3>
+            <form id="add-applicant-form" class="rental-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="applicant-full_name">ФИО *</label>
+                        <input type="text" id="applicant-full_name" name="full_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="applicant-email">Email *</label>
+                        <input type="email" id="applicant-email" name="email" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="applicant-phone">Телефон</label>
+                        <input type="tel" id="applicant-phone" name="phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="applicant-employment_type">Тип занятости</label>
+                        <select id="applicant-employment_type" name="employment_type">
+                            <option value="">Выберите тип занятости</option>
+                            <option value="Наёмная работа">Наёмная работа</option>
+                            <option value="Самозанятый">Самозанятый</option>
+                            <option value="Фрилансер">Фрилансер</option>
+                            <option value="Студент">Студент</option>
+                            <option value="Пенсионер">Пенсионер</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="applicant-desired_district">Желаемый район</label>
+                        <input type="text" id="applicant-desired_district" name="desired_district">
+                    </div>
+                    <div class="form-group">
+                        <label for="applicant-desired_area">Желаемая площадь (м²)</label>
+                        <input type="number" step="0.1" id="applicant-desired_area" name="desired_area">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="applicant-max_budget">Максимальный бюджет (руб.)</label>
+                        <input type="number" id="applicant-max_budget" name="max_budget">
+                    </div>
+                    <div class="form-group">
+                        <label for="applicant-min_rooms">Минимальное количество комнат</label>
+                        <input type="number" id="applicant-min_rooms" name="min_rooms">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Добавить анкету</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
